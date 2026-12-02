@@ -1,0 +1,11 @@
+# Thème de RapportQuotidien : clair et contrasté, quel que soit le mode (clair/sombre) de Windows ou du navigateur.
+# Contrastes vérifiés (norme WCAG AA, >= 4,5:1) par tests/test_lisibilite.py.
+[theme]
+base = "light"
+primaryColor = "#1d5fb4"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f8"
+textColor = "#1c2733"
+
+[browser]
+gatherUsageStats = false

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ vm.title }} - {{ vm.repo }}</title>
+<style>
+:root{--p:#1f3a5f;--a:#1d5fb4;--g:#2e7d32;--b:#c62828;--w:#b45309;--m:#5b6b7b;--l:#f2f5fa;--line:#d5deea}
+*{box-sizing:border-box}html{background:#fff;color-scheme:light}body{background:#fff;font-family:Segoe UI,Arial,sans-serif;color:#1c2733;max-width:960px;margin:0 auto;padding:0 1rem 2rem;line-height:1.5}
+header{background:var(--p);color:#fff;padding:1.4rem 1.6rem;border-radius:0 0 12px 12px}
+header h1{margin:0;font-size:1.7rem}header p{margin:.2rem 0 0;color:#cfe0f5}
+h2{color:var(--p);border-bottom:2px solid var(--line);padding-bottom:.25rem;margin-top:1.8rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin:1.2rem 0}
+.card{background:var(--l);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem}
+.card.alert{background:#fde8e8;border-color:var(--b)}.card .lab{font-size:.72rem;letter-spacing:.05em;color:var(--m);text-transform:uppercase}
+.card .val{font-size:2rem;font-weight:700;color:var(--p);line-height:1.15}.card.alert .val{color:var(--b)}.card .sub{font-size:.78rem}
+.good{color:var(--g)}.bad,.alert-t{color:var(--b)}.neutral{color:var(--m)}
+.attn{background:#fde8e8;border-left:4px solid var(--b);padding:.6rem 1rem;border-radius:6px}.attn ul{margin:.3rem 0 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th{background:var(--p);color:#fff;text-align:left;padding:.45rem .6rem}
+td{padding:.4rem .6rem;border:1px solid var(--line)}tbody tr:nth-child(even){background:var(--l)}td.an,tr.an td{background:#fde8e8;color:var(--b);font-weight:700}
+.scroll{overflow-x:auto}.blk{background:var(--l);border-left:4px solid var(--a);padding:.7rem 1rem;margin:.6rem 0;border-radius:6px;break-inside:avoid}
+.blk.baseline{border-color:var(--g)}.blk h4{margin:0 0 .3rem;font-size:.78rem;letter-spacing:.05em;color:var(--a)}.blk.baseline h4{color:var(--g)}
+.blk ul{margin:.3rem 0 .3rem 1.1rem;padding:0}.warn{color:var(--w)}.badge{font-size:.8rem}.small{font-size:.82rem;color:var(--m)}
+img{max-width:100%}footer{margin-top:2rem;border-top:1px solid var(--line);padding-top:.6rem;font-size:.78rem;color:var(--m)}
+@media print{@page{size:A4;margin:14mm}body{max-width:none;padding:0}header{border-radius:0}}
+</style></head><body>
+<header><h1>{{ vm.title }}</h1><p>{{ vm.repo }} · {{ vm.period }}</p></header>
+<div class="cards">{% for c in vm.cards %}<div class="card {{ 'alert' if c.alert }}"><div class="lab">{{ c.label }}</div><div class="val">{{ c.value }}</div>
+{% for tx, t in c.lines %}<div class="sub {{ 'alert-t' if t == 'alert' else t }}">{{ tx }}</div>{% endfor %}</div>{% endfor %}</div>
+{% if vm.alerts %}<div class="attn"><b class="bad">Points d'attention</b><ul>{% for a in vm.alerts[:12] %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+{% if vm.chart_b64 %}<h2>Évolution</h2><img alt="Graphique d'évolution" src="data:image/png;base64,{{ vm.chart_b64 }}">{% endif %}
+<h2>Détail des indicateurs</h2><div class="scroll"><table>
+{% if vm.single %}<thead><tr><th>Indicateur</th><th>Valeur</th><th>vs période préc.</th><th>vs J-7</th><th>Statut</th></tr></thead><tbody>
+{% for d in vm.detail %}<tr class="{{ 'an' if d.alert }}"><td>{{ d.label }}</td><td><b>{{ d.value }}</b></td><td class="{{ d.var_tone }}">{{ d.var }}</td><td class="{{ d.var7_tone }}">{{ d.var7 }}</td><td>{{ d.status }}</td></tr>{% endfor %}</tbody>
+{% else %}<thead><tr>{% for h in vm.table.head %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in vm.table.rows %}<tr>{% for c in r.cells %}<td class="{{ 'an' if r.anom[loop.index0] }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>{% endif %}
+</table></div>
+<h2>Synthèse rédigée</h2>
+{% for s in vm.sections %}{% if not vm.single %}<h3>{{ s.periode }}</h3>{% endif %}
+{% for b in s.blocks %}<div class="blk {{ b.kind }}"><h4>{{ b.titre|upper }}</h4><p>{{ b.resume }}</p>
+{% if b.points %}<ul>{% for p in b.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+{% for a in b.alertes %}<p class="warn"><b>Attention :</b> {{ a|replace('Anomalie : ', '') }}</p>{% endfor %}
+{% if b.note %}<p class="small warn">{{ b.note }}</p>{% endif %}
+<p class="badge {{ 'good' if b.ok else 'bad' }}">{% if b.ok %}Nombres vérifiés : {{ b.pct }} % ({{ b.n }} contrôlés){% else %}Nombres non supportés : {{ b.unsupported|join(', ') }}{% endif %}</p></div>{% endfor %}{% endfor %}
+{% if vm.reliability %}<h2>Fiabilité des chiffres</h2><p class="small">Chaque nombre du texte est comparé aux indicateurs calculés ; un faible taux d'erreur signifie un texte fiable.</p>
+<table><thead><tr><th>Générateur</th><th>Nombres vérifiés</th><th>Introuvables</th><th>Taux d'erreur</th><th>Rapports avec erreur</th></tr></thead><tbody>
+{% for r in vm.reliability %}<tr><td>{{ r.mode }}</td><td>{{ r.n }}</td><td>{{ r.bad }}</td><td>{{ r.taux }}</td><td>{{ r.fautifs }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<h2>Comment lire ce rapport</h2><ul class="small">{% for x in vm.legend %}<li>{{ x }}</li>{% endfor %}</ul>
+<footer>{{ vm.footer }}</footer></body></html>

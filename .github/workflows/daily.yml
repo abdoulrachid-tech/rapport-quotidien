@@ -1,0 +1,30 @@
+name: rapport-quotidien
+on:
+  schedule: [{cron: "0 6 * * *"}]
+  workflow_dispatch:
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      # L'historique (data/historique.db) et le cache sont conservés d'une exécution planifiée à l'autre
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/historique.db
+            data/raw
+          key: historique-${{ github.run_id }}
+          restore-keys: historique-
+      - run: python -m src.run_daily --days 1 --mode auto
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANON_SALT: ${{ secrets.ANON_SALT }}
+      - run: python -m src.history synthese --days 7 --source github || true
+      - run: python -m src.history progres
+      - uses: actions/upload-artifact@v4
+        with: {name: rapports, path: reports/}

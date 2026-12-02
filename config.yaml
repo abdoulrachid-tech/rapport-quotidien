@@ -1,0 +1,31 @@
+repo: scikit-learn/scikit-learn
+seed: 42
+ingestion:
+  cache_dir: data/raw
+  per_page: 100
+  max_pages: 40
+  retries: 3
+  backoff_s: 2
+  timeout_s: 30
+  max_rate_wait_s: 90
+  cache_ttl_hours: 6        # fenêtre incluant aujourd'hui : re-télécharger après ce délai
+storage:
+  db: data/historique.db   # historique persistant (exécutions, KPI, rapports, ROUGE, notes humaines)
+privacy:
+  retention_days: 30        # les fichiers bruts du cache sont purgés après ce délai
+kpi:
+  anomaly_method: mad       # mad | iqr
+  z_threshold: 3.5
+  iqr_k: 1.5
+  min_points: 7
+  stable_pct: 5
+  strong_pct: 15
+  lookback_days: {D: 28, W: 56, M: 92}
+generation:
+  llm_model: gemini-3.5-flash
+  temperature: 0
+  max_attempts: 2           # essais LLM avant repli sur la baseline
+evaluation:
+  tol_abs: 0.05
+  tol_rel: 0.01
+  context_numbers: [7]      # nombres de contexte tolérés (ex. "7 jours")
